@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://nzqnetnhsjkhbljqylqx.supabase.co; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Round UTI</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0d1218">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Round UTI">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="gate" hidden></div>
+<div id="app" hidden>
+  <div id="left">
+    <header class="top">
+      <div class="r"><h1>Round UTI</h1><label class="hs"><span class="vh">Hospital</span><select id="hosp"></select></label></div>
+      <p id="sync" role="status"></p>
+      <div class="sum" id="sum"></div>
+    </header>
+    <div id="nag" class="nag" hidden></div>
+    <main id="list"></main>
+    <nav class="tabbar" id="tabs" aria-label="Seções"></nav>
+  </div>
+  <div id="right"></div>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="dados.js"></script>
+<script src="regras.js"></script>
+<script src="importa.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

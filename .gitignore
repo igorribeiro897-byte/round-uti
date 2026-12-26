@@ -1,0 +1,9 @@
+# Nunca suba dados de paciente: textos do Notas, exportações e cópias locais.
+*.txt
+*.csv
+*backup*
+round-uti*.json
+referencia/
+*.zip
+node_modules/
+.env*

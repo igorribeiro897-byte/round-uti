@@ -1,0 +1,8 @@
+{
+  "name": "round-uti",
+  "private": true,
+  "description": "Testes do Round UTI (sem dependências, só dados fictícios)",
+  "scripts": {
+    "test": "node --test"
+  }
+}
