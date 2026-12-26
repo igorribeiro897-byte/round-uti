@@ -1,6 +1,7 @@
 # Nunca suba dados de paciente: textos do Notas, exportações e cópias locais.
 *.txt
 *.csv
+*.pdf
 *backup*
 round-uti*.json
 referencia/

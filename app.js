@@ -1,7 +1,7 @@
 /* Round UTI: telas, dados no aparelho e ligação com a sincronização. */
 {
 'use strict';
-const APP_VERSION = '2026.12.26-3';
+const APP_VERSION = '2026.12.26-4';
 // A URL do projeto e a chave "publishable" são públicas por natureza: sozinhas não dão acesso a nada.
 // Quem protege os dados é o login + as regras de acesso (RLS) do banco + a criptografia feita no aparelho.
 const SUPA = { url: 'https://nzqnetnhsjkhbljqylqx.supabase.co', key: 'sb_publishable_WsQTAQhaEutzPY27Ob2wug_1OJ8yRUl' };
@@ -148,7 +148,7 @@ function status() {
 }
 
 /* ---------- lista ---------- */
-const IC = { leitos: '<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="10.5" r="1.6"/>', pend: '<path d="M9 6h12M9 12h12M9 18h12M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>', imp: '<path d="M12 3v11M8 10l4 4 4-4M4 16v4h16v-4"/>', cfg: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>' };
+const IC = { leitos: '<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="10.5" r="1.6"/>', pend: '<path d="M9 6h12M9 12h12M9 18h12M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>', imp: '<path d="M12 3v11M8 10l4 4 4-4M4 16v4h16v-4"/>', bal: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>', cfg: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>' };
 const open = b => Regras.openItems(b, today());
 // Dias desde a última mudança em qualquer campo do leito.
 const idle = id => { let t = 0; for (const d of docs.values()) if (d.id === id || d.pai === id) for (const k in d.f) t = Math.max(t, d.f[k][1]); return t ? dd(iso(new Date(t)), today()) : 0; };
@@ -157,7 +157,7 @@ function drawList() {
   const o = occ(), T = today(), sel = $('#hosp'), opts = hosps().map(([i, h]) => `<option value="${esc(i)}"${i === hosp ? ' selected' : ''}>${esc(h.nome)}</option>`).join('');
   if (sel.dataset.h !== opts + hosp) { sel.innerHTML = opts; sel.dataset.h = opts + hosp; sel.value = hosp; }
   $('#sum').innerHTML = `<div><b>${o.length}</b>ocupados</div><div><b>${o.reduce((s, [, b]) => s + open(b).length, 0)}</b>em aberto</div><div><b>${o.filter(([, b]) => nCk(b, T) < CK.length).length}</b>sem checklist</div>`;
-  $('#tabs').innerHTML = [['tab', 'leitos', 'Leitos'], ['tab', 'pend', 'Pendências'], ['imp', 'imp', 'Importar'], ['cfg', 'cfg', 'Ajustes']].map(([a, v, t]) => `<button data-a="${a}" data-v="${v}"${tab === v ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[v]}</svg>${t}</button>`).join('');
+  $('#tabs').innerHTML = [['tab', 'leitos', 'Leitos'], ['tab', 'pend', 'Pendências'], ['bal', 'bal', 'Balanços'], ['imp', 'imp', 'Importar'], ['cfg', 'cfg', 'Ajustes']].map(([a, v, t]) => `<button data-a="${a}" data-v="${v}"${tab === v ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[v]}</svg>${t}</button>`).join('');
   let h = '';
   if (tab === 'pend') h = o.filter(([, b]) => open(b).length).map(([k, b]) => `<div class="pad" style="padding-block:10px 4px"><button class="txt" style="padding-left:0" data-a="open" data-k="${k}">Leito ${p2(b.n)} · ${esc(b.ini || '?')}${b.idade ? ', ' + esc(b.idade) : ''}</button>${open(b).map(([i, x, kind]) => item(k, i, x, kind, T)).join('')}</div>`).join('') || `<p class="none">Nenhuma pendência em aberto em ${esc(H().nome)}.</p>`;
   else {
@@ -205,6 +205,12 @@ ${esp ? '<p class="row"><b>BH impreciso</b> <span class="mut" style="display:inl
 <div class="row"><span>Evacuação</span>${seg('ct.ev', ['Presente', 'Ausente', 'Sem registro'], c.ev)}</div>
 <div class="row"><span>Dreno</span>${seg('ct.dr', ['Não tem', 'Sem perdas', 'Com perdas'], c.dr)}</div>${c.dr && c.dr !== 'Não tem' ? `<div class="g4 two">${c.dr === 'Com perdas' ? `<label>Débito (mL)${inp('ct.drv', c.drv, 'Débito do dreno', int)}</label>` : ''}<div><span class="sm mut">Lado</span>${seg('ct.drl', ['D', 'E'], c.drl)}</div></div>` : ''}<label>Outros controles<textarea id="i-ct_ot" data-d="ct.ot" rows="1">${esc(c.ot)}</textarea></label>`;
   },
+  ba: b => {
+    const x = dayOf(b, day).bal;
+    if (!x || !x.it) return `<h3>Balanço hídrico</h3><p class="mut">Nenhum PDF neste dia.</p><button style="margin-top:10px" data-a="bal">Adicionar PDF</button>`;
+    const row = (t, v) => `<div class="bl"><span>${t}</span><b>${v} mL</b></div>`, sg = v => (num(v) > 0 ? '+' : '') + String(v).replace('-', '−'), its = (x.it || '').split('\n').filter(Boolean).map(l => l.split('\t'));
+    return `<h3>Balanço hídrico <small>07h de ${br(shift(day, -1))} às 06h de ${br(day)}</small></h3>${x.per ? `<p class="warn" style="margin:0 0 8px">Registros só das ${esc(x.per)}.</p>` : ''}${row('Ganhos', esc(x.g))}${row('Perdas', esc(x.p))}${x.bh ? row('<b>Balanço</b>', esc(sg(x.bh))) : ''}${x.hgt ? `<p class="sm" style="margin-top:8px">HGT ${esc(x.hgt)}</p>` : ''}<details><summary>Ver itens</summary>${its.map(([s, n, v]) => row(esc(n), (s === '-' ? '−' : '+') + esc(v))).join('')}</details><button data-a="bal">Adicionar PDF</button>`;
+  },
   lb: b => {
     const l = dayOf(b, day).lab || {}, f = (k, t) => `<label>${t}${inp('lab.' + k, l[k], t, dec)}<span class="pv" data-tr="${k}">${esc(Regras.trend(b, day, k))}</span></label>`;
     return `<h3>Exames</h3><div class="lab">${L1.map(x => f(...x)).join('')}</div>${['g1', 'g2'].map((g, i) => `<div class="sub"><span>Gasometria ${i + 1}</span>${seg('lab.' + g + 't', ['Arterial', 'Venosa'], l[g + 't'])}</div><div class="lab">${GS.map(([k, t]) => f(g + k, t)).join('')}</div>`).join('')}<details ${L2.some(([k]) => l[k]) ? 'open' : ''}><summary>Função hepática</summary><div class="lab">${L2.map(x => f(...x)).join('')}</div></details><label>Outros exames e imagem<textarea id="i-lab_ot" data-d="lab.ot" rows="2">${esc(l.ot)}</textarea></label><p class="sm mut" style="margin-top:8px">≈ é variação menor que 5% (pH 0,03 · Na 2). Gasometria só compara com outra do mesmo tipo.</p>`;
@@ -222,7 +228,7 @@ function bicNote(b, m, x) {
   const o = Regras.dose(m, x.r, b.peso), d = prevDays(b, day).find(p => Regras.bics(b, p).some(([n, z]) => n === m && num(z.r) != null)), pv = d && Regras.bics(b, d).find(([n]) => n === m)[1].r;
   return (o.txt.length ? `<strong>${o.txt[0]}</strong>${o.txt.slice(1).map(t => ' · ' + t).join('')}` : '') + (o.needKg ? ' <b class="hi">falta o peso</b>' : '') + (o.high ? ' <b class="hi">dose alta, confira</b>' : '') + (pv ? ` <span class="mut">vs ${esc(pv)} mL/h em ${br(d)}</span>` : '');
 }
-const JP = [['pe', 'Pendências'], ['ck', 'Checklist'], ['bi', 'Drogas'], ['ct', 'Controles'], ['lb', 'Exames'], ['at', 'ATB e disp.'], ['cm', 'Antecedentes']];
+const JP = [['pe', 'Pendências'], ['ck', 'Checklist'], ['bi', 'Drogas'], ['ct', 'Controles'], ['ba', 'Balanço'], ['lb', 'Exames'], ['at', 'ATB e disp.'], ['cm', 'Antecedentes']];
 function mmNote(k, c, q) { const a = num(c[k + 'x']), z = num(c[k + 'n']); if (a != null && z != null && a < z) return '<b>inverter?</b>'; return q && (q[k + 'x'] || q[k + 'n']) ? esc('vs ' + (q[k + 'x'] || '?') + '-' + (q[k + 'n'] || '?')) : ''; }
 let shown = '', cache = {};
 const typing = el => { const a = document.activeElement; return a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && el.contains(a); };
@@ -309,6 +315,61 @@ function saveImp() {
   toast(plural(sel.length, 'leito salvo', 'leitos salvos') + ' em ' + H().nome + '.', undo.length ? () => undo.forEach(f => f()) : null, undo.length ? 'Desfazer trocas' : '');
 }
 
+/* ---------- balanços em PDF ---------- */
+let bal = null;
+function balDlg() {
+  bal = null;
+  dlg(`<h2>Balanços 24h <small>${esc(H().nome)}</small></h2><p>Escolha um ou mais PDFs de balanço hídrico. Eles são lidos neste aparelho: o PDF e o nome do paciente não são guardados nem enviados.</p><label>Arquivos PDF<input type="file" id="balf" accept="application/pdf,.pdf" multiple></label><div class="acts" style="margin-top:14px"><button data-a="x">Cancelar</button></div>`);
+}
+async function balRead(files) {
+  const mine = bal = { list: [], err: [] };
+  $('#dlg').querySelector('.acts').insertAdjacentHTML('beforebegin', '<p style="margin-top:12px" role="status">Lendo…</p>');
+  for (const [i, f] of files.entries()) {
+    try { if (f.size > 2e7) throw Object.assign(new Error('PDF grande demais.'), { name: 'Pdf' }); mine.list.push(...await Balanco.read(await f.arrayBuffer())); }
+    catch (x) { mine.err.push((files.length > 1 ? 'Arquivo ' + (i + 1) + ': ' : '') + (x.name === 'Pdf' ? x.message : 'Não consegui ler este PDF.')); }
+  }
+  if (bal !== mine) return;
+  mine.list.forEach(x => { x.block = Balanco.blocked(x, today()); x.to = null; });
+  balPrev();
+}
+// Destino: id da internação, ou "n:5" para admitir no leito vago 5.
+function balPrev() {
+  const o = occ(), hs = hosps(true).map(([id, h]) => ({ id, nome: h.nome })), name = i => cfg().hosp[i].nome, others = new Set();
+  bal.list.forEach(x => {
+    const r = Importa.hospitalOf([x.hosp, x.sigla], hs, hosp); r.other.forEach(i => others.add(i)); x.unk = !r.mine && !r.other.length;
+    if (x.to == null) { x.to = Balanco.match(x, o); x.on = !!x.to && !x.block && !x.bad; }
+  });
+  const bad = others.size, free = freeBeds(), n = bal.list.filter(x => x.on).length;
+  dlg(`<h2>Balanços 24h <small>${esc(H().nome)}</small></h2>` + bal.err.map(e => `<p class="warn">${esc(e)}</p>`).join('')
+    + (bad ? `<div class="stop" role="alert"><p><b>Há balanço de ${esc([...others].map(name).join(' e '))}.</b> Você está em ${esc(H().nome)}.</p><div class="acts">${[...others].filter(i => !cfg().hosp[i].arq).map(i => `<button class="pri" data-a="balsw" data-v="${esc(i)}">Trocar para ${esc(name(i))}</button>`).join('')}</div><label class="chk"><input type="checkbox" id="balok" ${bal.ok ? 'checked' : ''}><span>Conferi: é mesmo de ${esc(H().nome)}</span></label></div>` : '')
+    + (bal.list.length ? `<p><b>${plural(bal.list.length, 'balanço lido', 'balanços lidos')}.</b> Vão para <span class="where">${esc(H().nome)}</span>. Confira antes de salvar.</p>` : '')
+    + bal.list.map((x, i) => {
+      const b = x.to && !x.to.startsWith('n:') ? bed(x.to) : null, D = b ? dayOf(b, x.dia) : {}, w = [...x.w];
+      if (x.unk) w.unshift(x.hosp ? 'Não reconheci o hospital do PDF: ' + x.hosp + '.' : 'O PDF não diz de qual hospital é.');
+      if (b && (b.ini !== x.ini || (b.idade || '') !== x.idade)) w.unshift(`O PDF é de ${x.ini}, ${x.idade || '?'} a. O leito ${p2(b.n)} está com ${b.ini || '?'}, ${b.idade || '?'} a. Confira.`);
+      const NM = { bh: 'BH', diu: 'Diurese', dt: 'Tipo de diurese', h06: 'HGT 06h', h12: 'HGT 12h', h18: 'HGT 18h', h00: 'HGT 00h' };
+      for (const [k, t] of VT) { NM[k + 'x'] = t + ' máx'; NM[k + 'n'] = t + ' mín'; }
+      const rep = Object.keys(x.ct).filter(k => (D.ct || {})[k] && D.ct[k] !== x.ct[k]).map(k => `${NM[k]} ${D.ct[k]} → ${x.ct[k]}`);
+      const got = Regras.text({ n: 0, days: { d: { ct: x.ct, bal: x.bal } } }, 'd').split('\n').find(l => l.startsWith('Controles')).replace(/^Controles 24h:\s*/, '');
+      return `<div class="balp"><label class="chk"><input type="checkbox" id="bc${i}" data-bc="${i}" ${x.on ? 'checked' : ''} ${x.to && !x.block ? '' : 'disabled'}><span><b>${esc(x.ini || '?')}${x.idade ? ', ' + esc(x.idade) + ' a' : ''}</b> · 07h de ${br(x.data)} às 06h de ${br(x.dia)}</span></label>${x.block ? `<p class="warn">${esc(x.block)}</p>` : `<select data-bs="${i}" aria-label="Leito de ${esc(x.ini)}"><option value="">Escolha o leito</option>${o.map(([k, y]) => `<option value="${k}" ${x.to === k ? 'selected' : ''}>Leito ${p2(y.n)} · ${esc(y.ini || '?')}${y.idade ? ', ' + esc(y.idade) + ' a' : ''}</option>`).join('')}${free.length ? `<optgroup label="Admitir em leito vago">${free.map(f => `<option value="n:${f}" ${x.to === 'n:' + f ? 'selected' : ''}>Leito ${p2(f)} · novo paciente</option>`).join('')}</optgroup>` : ''}</select>`}<p class="sm">${esc(got)}</p><p class="sm mut">Ganhos ${esc(x.bal.g)} · Perdas ${esc(x.bal.p)}${x.calc ? ' · PAM calculada da PA' : ''}${x.bal.hgt ? ' · HGT ' + esc(x.bal.hgt) : ''}${x.leito ? ' · Leito no PDF: ' + esc(x.leito) : ''}</p>${rep.length ? `<p class="warn">Troca o que já estava no dia: ${esc(rep.join('; '))}</p>` : ''}${w.map(t => `<p class="warn">${esc(t)}</p>`).join('')}</div>`;
+    }).join('')
+    + `<div class="acts" style="margin-top:14px">${bal.list.length ? `<button class="pri" data-a="balgo" id="balgo" ${!n || (bad && !bal.ok) ? 'disabled' : ''}>Salvar ${n || ''} em ${esc(H().nome)}</button>` : ''}<button data-a="bal">Escolher outros</button><button data-a="x">Cancelar</button></div>`);
+}
+function balKeep() { const y = $('#dlg').scrollTop; balPrev(); $('#dlg').scrollTop = y; }
+function balSave() {
+  const sel = bal.list.filter(x => x.on && x.to && !x.block), undo = [];
+  if (sel.some((x, i) => sel.findIndex(y => y.to === x.to && (y.dia === x.dia || x.to.startsWith('n:'))) !== i)) return toast('Há dois balanços marcados para o mesmo leito. Deixe só um.');
+  if (sel.some(x => x.to.startsWith('n:') ? !freeBeds().includes(+x.to.slice(2)) : !bed(x.to))) { bal.list.forEach(x => { x.to = null; }); balPrev(); return toast('Um leito mudou em outro aparelho. Confira de novo.'); }
+  for (const x of sel) {
+    let id = x.to; const ch = Balanco.changes(x);
+    if (id.startsWith('n:')) { id = newStay([['h', hosp], ['n', +id.slice(2)], ['ini', x.ini], ['idade', x.idade]]); undo.push(() => release(id)); }
+    else { const D = dayOf(bed(id), x.dia), d = Dados.dayId(id, x.dia), old = ch.map(([p]) => { const [a, k] = p.split('.'); return [p, (D[a] || {})[k] ?? '']; }); undo.push(() => edit(d, old)); }
+    edit(dayDoc(id, x.dia), ch);
+  }
+  $('#dlg').close();
+  toast(plural(sel.length, 'balanço salvo', 'balanços salvos') + ' em ' + H().nome + '.', () => undo.forEach(f => f()));
+}
+
 /* ---------- janelas e avisos ---------- */
 function dlg(h) { const d = $('#dlg'); d.innerHTML = h; if (!d.open) d.showModal(); d.scrollTop = 0; }
 let tt;
@@ -320,7 +381,7 @@ function toast(m, undo, label) {
   ($('#dlg').open ? $('#dlg') : document.body).appendChild(t);
   clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; t.innerHTML = ''; }, undo ? 10000 : 4500);
 }
-$('#dlg').addEventListener('close', () => { document.body.appendChild($('#toast')); $('#dlg').innerHTML = ''; imp = null; });
+$('#dlg').addEventListener('close', () => { document.body.appendChild($('#toast')); $('#dlg').innerHTML = ''; imp = null; bal = null; });
 
 function add(kind, t) {
   t = t.trim(); if (!t) return;
@@ -367,6 +428,8 @@ const A = {
   imp: () => { impDlg(); return 1; },
   read: () => { imp = Importa.parse($('#src').value, today()); $('#src').value = ''; preview(); return 1; },
   impsw: e => { setHosp(e.v); cur = null; go(); preview(); }, impok: () => saveImp(),
+  bal: () => { balDlg(); return 1; }, balgo: () => balSave(),
+  balsw: e => { setHosp(e.v); cur = null; go(); bal.list.forEach(x => { x.to = null; }); bal.ok = false; balPrev(); },
   cfg: () => { cfgDlg(); return 1; },
   d0: e => { edit('config', [['d0', e.v]]); cfgDlg(); },
   arq: e => { const h = cfg().hosp[e.v]; if (!h.arq) { const n = occ(e.v).length; if (n) return toast(`${h.nome} tem ${plural(n, 'leito ocupado', 'leitos ocupados')}. Libere antes de arquivar.`), 1; if (hosps().length < 2) return toast('Este é o único hospital ativo. Crie outro antes.'), 1; } edit('config', [['hosp.' + e.v + '.arq', h.arq ? '' : 1]]); draw(); cfgDlg(); },
@@ -429,6 +492,10 @@ document.addEventListener('change', e => {
   if (t.id === 'hosp') { setHosp(t.value); cur = null; go(); t.blur(); draw(); scrollTo(0, 0); }
   else if (t.dataset.hk === 'nome') { const n = hospName(t.value, t.dataset.h); if (n) edit('config', [['hosp.' + t.dataset.h + '.nome', n]]); else t.value = cfg().hosp[t.dataset.h].nome; draw(); }
   else if (t.dataset.hk === 'beds') { t.value = bedsN(t.value); edit('config', [['hosp.' + t.dataset.h + '.beds', +t.value]]); draw(); }
+  else if (t.id === 'balf') { if (t.files.length) balRead([...t.files]); }
+  else if (t.id === 'balok') { bal.ok = t.checked; balKeep(); }
+  else if (t.dataset.bc) { bal.list[t.dataset.bc].on = t.checked; balKeep(); }
+  else if (t.dataset.bs) { const x = bal.list[t.dataset.bs]; x.to = t.value; x.on = !!t.value; balKeep(); }
   // Na prévia, dois blocos do mesmo leito: marcar um desmarca o outro.
   else if (t.id.startsWith('im') && t.dataset.n && t.checked) document.querySelectorAll(`#prev input[data-n="${t.dataset.n}"]`).forEach(x => { if (x !== t) x.checked = false; });
 });

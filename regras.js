@@ -106,7 +106,7 @@
     if (c.dt === 'Espontânea') pr.push('diurese espontânea, BH impreciso');
     else {
       if (c.dt === 'Sem registro') pr.push('diurese sem registro'); else if (c.diu) pr.push('diurese ' + c.diu + 'mL');
-      if (num(c.bh) != null) pr.push('BH ' + (num(c.bh) > 0 ? '+' : '') + c.bh + 'mL');
+      if (num(c.bh) != null) pr.push('BH ' + (num(c.bh) > 0 ? '+' : '') + c.bh + 'mL' + (D.bal && D.bal.per && D.bal.bh === c.bh ? ' (só das ' + D.bal.per + ')' : ''));
     }
     if (c.dr && c.dr !== 'Não tem') pr.push('dreno ' + (c.drl ? c.drl + ' ' : '') + (c.dr === 'Sem perdas' ? 'sem perdas' : (c.drv || '?') + 'mL'));
     for (const [k, t] of VT) if (c[k + 'x'] || c[k + 'n']) pr.push(t + ' ' + (c[k + 'x'] || '?') + '-' + (c[k + 'n'] || '?'));

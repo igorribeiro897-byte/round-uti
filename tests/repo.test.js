@@ -10,5 +10,5 @@ test('versão igual em app.js e sw.js, e todos os arquivos do SHELL existem', ()
 });
 test('só a chave pública no código', () => {
   for (const f of fs.readdirSync(root).filter(x => /\.(js|html|sql|json)$/.test(x))) assert.ok(!/sb_secret_|eyJ[\w-]{20,}/.test(read(f)), f);
-  assert.match(read('app.js'), /sb_publishable_/); assert.ok(!/console\.(log|info|warn|error)/.test(read('app.js') + read('sync.js') + read('importa.js')));
+  assert.match(read('app.js'), /sb_publishable_/); assert.ok(!/console\.(log|info|warn|error)/.test(read('app.js') + read('sync.js') + read('importa.js') + read('balanco.js')));
 });
