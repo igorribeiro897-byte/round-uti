@@ -24,7 +24,7 @@
   const BIC = [
     // Ampola 4 mL com 4 mg de noradrenalina base (8 mg de hemitartarato).
     { k: 'nor', n: 'Noradrenalina', dil: '4 amp + 234 mL SG5%', q: 16000, ml: 250, u: 'mcg', doses: [['mcg/kg/min', 3, 1, 1, 3], ['mcg/min', 1, 0, 1]] },
-    { k: 'norc', n: 'Noradrenalina concentrada', dil: '8 amp + 216 mL SG5%', q: 32000, ml: 248, u: 'mcg', doses: [['mcg/kg/min', 3, 1, 1, 3], ['mcg/min', 1, 0, 1]] },
+    { k: 'norc', n: 'Noradrenalina concentrada', dil: '8 amp + 218 mL SG5%', q: 32000, ml: 250, u: 'mcg', doses: [['mcg/kg/min', 3, 1, 1, 3], ['mcg/min', 1, 0, 1]] },
     // Ampola 1 mL com 20 U.
     { k: 'vas', n: 'Vasopressina', dil: '2 amp + 98 mL SF 0,9%', q: 40, ml: 100, u: 'U', doses: [['U/min', 3, 0, 1, 0.1], ['U/h', 1, 0, 0]] },
     // Ampola 20 mL com 250 mg.

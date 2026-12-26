@@ -4,11 +4,11 @@ const assert = require('node:assert');
 const R = require('../regras.js');
 const m = k => R.BIC.find(x => x.k === k), t = (k, r, p) => R.dose(m(k), r, p).txt;
 test('concentrações', () => {
-  assert.deepEqual(R.BIC.map(x => R.conc(x)), ['64 mcg/mL', '129 mcg/mL', '0,4 U/mL', '4 mg/mL', '50 mcg/mL', '1 mg/mL', '4 mcg/mL']);
+  assert.deepEqual(R.BIC.map(x => R.conc(x)), ['64 mcg/mL', '128 mcg/mL', '0,4 U/mL', '4 mg/mL', '50 mcg/mL', '1 mg/mL', '4 mcg/mL']);
 });
 test('doses', () => {
   assert.deepEqual(t('nor', '10', '80'), ['0,133 mcg/kg/min', '10,7 mcg/min']);   // 640 mcg/h
-  assert.deepEqual(t('norc', '10', '80'), ['0,269 mcg/kg/min', '21,5 mcg/min']);  // 1290,3 mcg/h
+  assert.deepEqual(t('norc', '10', '80'), ['0,267 mcg/kg/min', '21,3 mcg/min']);  // 1280 mcg/h
   assert.deepEqual(t('vas', '6', ''), ['0,04 U/min', '2,4 U/h']);
   assert.deepEqual(t('dob', '10,5', '70'), ['10 mcg/kg/min']);                    // 42000 mcg/h
   assert.deepEqual(t('fen', '4', '80'), ['2,5 mcg/kg/h', '200 mcg/h']);
