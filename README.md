@@ -10,6 +10,7 @@ App web para o round de UTI por leito, com preenchimento por toques. HTML, CSS e
 - `app.js`: telas, dados no aparelho (IndexedDB) e login.
 - `dados.js`: formato dos dados, junção campo a campo e limpeza de 10 dias.
 - `regras.js`: checklist, listas de toque, setas de tendência, dia de ATB e texto do resumo.
+  As drogas em bomba e suas diluições ficam na lista `BIC` de `regras.js`; as contas são conferidas em `tests/bic.test.js`.
 - `importa.js`: leitura do bloco do Notas.
 - `sync.js`: cliente do Supabase, criptografia e motor de sincronização.
 - `supabase.sql`: tabela, regras de acesso e limpeza automática. `supabase-teste.sql`: teste das regras, que desfaz tudo no fim.

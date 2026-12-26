@@ -77,6 +77,8 @@ section h3{font-size:24px;margin-bottom:10px;display:flex;justify-content:space-
 .lab{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px 8px;margin-bottom:14px}.lab .pv{min-height:20px;display:block;text-align:center;margin-top:1px;white-space:nowrap}
 .sub{display:flex;justify-content:space-between;align-items:center;margin:6px 0 8px;font-weight:700;gap:8px}.sub .seg{width:190px;flex:none}
 .dv{display:grid;grid-template-columns:minmax(0,1fr) 142px 44px;gap:8px;align-items:center;border-bottom:1px solid var(--ln);padding:7px 0}.dv b{overflow-wrap:anywhere}.dv small{display:block;color:var(--ac);font-weight:700;font-size:15px}.dv button{padding:0}
+#s-bi .kg{width:120px}#kgw{margin:4px 0 6px}.hi{color:var(--pam)}
+.bic{display:grid;grid-template-columns:minmax(0,1fr) 92px 44px;gap:2px 8px;align-items:end;border-bottom:1px solid var(--ln);padding:10px 0}.bic>div{align-self:center}.bic small{display:block;font-size:14px;color:var(--mut)}.bic input{font-weight:700;text-align:center}.bic button{padding:0}.bic p{grid-column:1/-1;font-size:15px;min-height:21px}.bic strong{font-size:19px;color:var(--ac)}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer;color:var(--ac)}
 .none{padding:48px 24px;text-align:center;color:var(--mut)}

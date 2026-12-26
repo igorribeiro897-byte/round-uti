@@ -18,6 +18,41 @@
   const GS = [['ph', 'pH'], ['co', 'pCO2'], ['o2', 'pO2'], ['bic', 'HCO3'], ['sat', 'Sat']];
   const HG = ['06', '12', '18', '00'];
 
+  /* Drogas em bomba. Concentração = quantidade ÷ volume final (ampolas + diluente).
+   * q: quantidade total na solução, na unidade u; ml: volume final.
+   * doses: [unidade, casas, por kg?, por minuto?, limite para o aviso "confira"]. A primeira é a principal. */
+  const BIC = [
+    // Ampola 4 mL com 4 mg de noradrenalina base (8 mg de hemitartarato).
+    { k: 'nor', n: 'Noradrenalina', dil: '4 amp + 234 mL SG5%', q: 16000, ml: 250, u: 'mcg', doses: [['mcg/kg/min', 3, 1, 1, 3], ['mcg/min', 1, 0, 1]] },
+    { k: 'norc', n: 'Noradrenalina concentrada', dil: '8 amp + 216 mL SG5%', q: 32000, ml: 248, u: 'mcg', doses: [['mcg/kg/min', 3, 1, 1, 3], ['mcg/min', 1, 0, 1]] },
+    // Ampola 1 mL com 20 U.
+    { k: 'vas', n: 'Vasopressina', dil: '2 amp + 98 mL SF 0,9%', q: 40, ml: 100, u: 'U', doses: [['U/min', 3, 0, 1, 0.1], ['U/h', 1, 0, 0]] },
+    // Ampola 20 mL com 250 mg.
+    { k: 'dob', n: 'Dobutamina', dil: '4 amp + 170 mL SG5%', q: 1000000, ml: 250, u: 'mcg', doses: [['mcg/kg/min', 1, 1, 1, 40]] },
+    // Puro: 50 mcg/mL, seja qual for o tamanho da ampola.
+    { k: 'fen', n: 'Fentanil', dil: '5 amp puro', q: 2500, ml: 50, u: 'mcg', doses: [['mcg/kg/h', 2, 1, 0, 10], ['mcg/h', 0, 0, 0]] },
+    // Ampola 10 mL com 50 mg.
+    { k: 'mid', n: 'Midazolam', dil: '2 amp + 80 mL', q: 100, ml: 100, u: 'mg', doses: [['mg/kg/h', 3, 1, 0, 1], ['mg/h', 1, 0, 0]] },
+    // Ampola 2 mL com 200 mcg.
+    { k: 'dex', n: 'Precedex', dil: '2 amp + 96 mL SF 0,9%', q: 400, ml: 100, u: 'mcg', doses: [['mcg/kg/h', 2, 1, 0, 2]] }
+  ];
+  const dec = (v, c) => String(+v.toFixed(c)).replace('.', ',');
+  const conc = d => d.u === 'mcg' && d.q / d.ml >= 1000 ? dec(d.q / d.ml / 1000, 2) + ' mg/mL' : dec(d.q / d.ml, 1) + ' ' + d.u + '/mL';
+  const kg = p => { const v = num(p); return v > 0 ? v : null; };
+  // mL/h → doses. Sem peso, só saem as unidades que não dependem dele.
+  function dose(d, rate, peso) {
+    const r = num(rate), w = kg(peso), out = { txt: [], needKg: false, high: false };
+    if (r == null) return out;
+    for (const [u, c, perKg, perMin, max] of d.doses) {
+      if (perKg && !w) { out.needKg = true; continue; }
+      const v = r * d.q / d.ml / (perMin ? 60 : 1) / (perKg ? w : 1);
+      out.txt.push(dec(v, c) + ' ' + u);
+      if (max && v > max) out.high = true;
+    }
+    return out;
+  }
+  const bics = (b, d) => { const x = (dayOf(b, d) || {}).bic || {}; return BIC.filter(m => x[m.k] && x[m.k].on && !x[m.k].x).map(m => [m, x[m.k]]); };
+
   const num = s => { const v = parseFloat(String(s ?? '').replace(',', '.')); return isNaN(v) ? null : v; };
   const br = s => s ? s.slice(8) + '/' + s.slice(5, 7) : '';
 
@@ -25,7 +60,7 @@
   function fix(path, raw) {
     let v = String(raw);
     if (/^ct\.(bh|diu|drv|h\d\d)$/.test(path)) { v = v.replace(path === 'ct.bh' ? /[^\d-]/g : /\D/g, ''); return path === 'ct.bh' ? v.replace(/(?!^)-/g, '') : v; }
-    v = v.replace(/\./g, ',').replace(/[^\d,]/g, '');
+    v = v.replace(/\./g, ',').replace(/[^\d,]/g, '').replace(/,(?=.*,)/g, '');
     if (path === 'lab.le' && /^\d{1,3},\d{3}$/.test(v)) v = v.replace(',', '');
     return v;
   }
@@ -78,14 +113,15 @@
     const hs = HG.filter(h => c['h' + h]).map(h => h + 'h: ' + c['h' + h]).join(' - ') || c.hgr;
     if (hs) pr.push('HGT ' + hs);
     if (c.ot) pr.push(c.ot.replace(/\n/g, ', '));
+    const inf = bics(b, day).filter(([, x]) => num(x.r) != null).map(([m, x]) => { const y = dose(m, x.r, b.peso).txt; return m.n + ' ' + x.r + 'mL/h' + (y.length ? ' (' + y[0] + ')' : ''); });
     const lab = (k, t) => { if (!l[k]) return ''; const r = trend(b, day, k); return t.replace(' (mil)', '') + ' ' + l[k] + (k === 'pl' ? 'mil' : '') + (r ? ' ' + r.replace(/vs (.+)/, '(vs $1)') : ''); };
     const ex = [...L1, ...L2].map(x => lab(...x)).filter(Boolean);
     for (const g of ['g1', 'g2']) { const v = GS.map(([q, t]) => lab(g + q, t)).filter(Boolean); if (v.length) ex.push('Gaso' + (l[g + 't'] ? ' ' + l[g + 't'].toLowerCase() : '') + ': ' + v.join(' ')); }
     if (l.ot) ex.push(l.ot.replace(/\n/g, ', '));
     const one = s => (s || '').split('\n').filter(Boolean).join('; ');
     const me = metas(b, day).filter(([, x]) => !x.done).map(e => e[1].t), pe = pends(b).filter(([, x]) => !x.done).map(e => e[1].t);
-    return `[Leito ${p2(b.n)} - ${b.ini || '?'}${b.idade ? ', ' + b.idade + ' anos' : ''}]\nHD: ${one(b.hd)}\nComorb: ${one(b.com)}${b.alg ? '\nAlergia: ' + b.alg : ''}\nATB: ${ents(b.atb).map(([, x]) => x.n + (x.d ? ' ' + br(x.d) + ' (' + atbD(x, day, d0) + ')' : '')).join(' + ') || 'sem ATB vigente'}${b.atbp ? '; ' + b.atbp : ''}\nControles 24h: ${pr.join(', ')}\nExames: ${ex.join(', ')}\nPendências: ${pe.join('; ')}${me.length ? '\nMetas: ' + me.join('; ') : ''}`;
+    return `[Leito ${p2(b.n)} - ${b.ini || '?'}${b.idade ? ', ' + b.idade + ' anos' : ''}]\nHD: ${one(b.hd)}\nComorb: ${one(b.com)}${b.alg ? '\nAlergia: ' + b.alg : ''}\nATB: ${ents(b.atb).map(([, x]) => x.n + (x.d ? ' ' + br(x.d) + ' (' + atbD(x, day, d0) + ')' : '')).join(' + ') || 'sem ATB vigente'}${b.atbp ? '; ' + b.atbp : ''}\nControles 24h: ${pr.join(', ')}${inf.length ? '\nDrogas: ' + inf.join(', ') + (kg(b.peso) ? '; peso ' + b.peso + 'kg' : '') : ''}\nExames: ${ex.join(', ')}\nPendências: ${pe.join('; ')}${me.length ? '\nMetas: ' + me.join('; ') : ''}`;
   }
 
-  return { CK, PP, MM, AB, DV, VT, L1, L2, GS, HG, num, br, fix, dayOf, prevDays, nCk, pends, metas, openItems, useDay, atbD, arrow, trend, text };
+  return { CK, PP, MM, AB, DV, VT, L1, L2, GS, HG, BIC, conc, dose, bics, kg, num, br, fix, dayOf, prevDays, nCk, pends, metas, openItems, useDay, atbD, arrow, trend, text };
 });

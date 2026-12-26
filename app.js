@@ -1,7 +1,7 @@
 /* Round UTI: telas, dados no aparelho e ligação com a sincronização. */
 {
 'use strict';
-const APP_VERSION = '2026.12.26-1';
+const APP_VERSION = '2026.12.26-2';
 // A URL do projeto e a chave "publishable" são públicas por natureza: sozinhas não dão acesso a nada.
 // Quem protege os dados é o login + as regras de acesso (RLS) do banco + a criptografia feita no aparelho.
 const SUPA = { url: 'https://nzqnetnhsjkhbljqylqx.supabase.co', key: 'sb_publishable_WsQTAQhaEutzPY27Ob2wug_1OJ8yRUl' };
@@ -10,7 +10,7 @@ const IDB = 'round-uti', SESS_KEY = 'round-uti.sessao', CONTA_KEY = 'round-uti.c
 
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const { p2, iso, at, shift, dd, ents, norm } = Dados;
-const { CK, PP, MM, AB, DV, VT, L1, L2, GS, HG, num, br, dayOf, prevDays, nCk } = Regras;
+const { CK, PP, MM, AB, DV, VT, L1, L2, GS, HG, BIC, num, br, dayOf, prevDays, nCk } = Regras;
 const today = () => iso(new Date());
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } };
@@ -191,6 +191,10 @@ const SEC = {
 <h3 class="gap">Metas do dia</h3>${m.map(([i, x]) => item(cur, i, x, 'm', day)).join('') || '<p class="mut">Sem metas para este dia.</p>'}${!m.length && y ? `<button class="txt" style="padding-left:0" data-a="rep" data-v="${y}">Repetir as metas de ${br(y)}</button>` : ''}<form class="add" data-k="m"><input id="n-m" aria-label="Nova meta" placeholder="Outra meta" autocomplete="off"><button class="pri">Incluir</button></form>${chips('add', MM.filter(t => !m.some(([, x]) => x.t === t)), 'data-m="m"')}`;
   },
   ck: b => { const c = dayOf(b, day).ck || {}; return `<h3>Checklist <small>${nCk(b, day)} de ${CK.length}</small></h3><div class="ck">${CK.map(([k, t]) => `<button data-a="ck" data-v="${k}" class="${esc(c[k])}">${t}<small>${{ ok: '✓ OK', rev: 'Rever', na: 'Não se aplica' }[c[k]] || 'Tocar para marcar'}</small></button>`).join('')}</div>${CK.some(([k]) => !c[k]) ? '<button style="margin-top:12px" data-a="ckall">Marcar o restante como OK</button>' : ''}`; },
+  bi: b => {
+    const on = Regras.bics(b, day), y = prevDays(b, day).find(d => Regras.bics(b, d).length);
+    return `<h3>Drogas em bomba</h3><label class="kg">Peso (kg)<input id="f-peso" data-f="peso" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(b.peso)}"></label><p class="sm" id="kgw">${kgNote(b)}</p>${on.map(([m, x]) => `<div class="bic"><div><b>${m.n}</b><small>${m.dil} · ${Regras.conc(m)}</small></div><label>mL/h${inp('bic.' + m.k + '.r', x.r, m.n + ' em mL por hora', dec)}</label><button class="txt mut" data-a="bicx" data-v="${m.k}" aria-label="Remover ${m.n}">✕</button><p data-bic="${m.k}">${bicNote(b, m, x)}</p></div>`).join('') || '<p class="mut">Nenhuma droga neste dia.</p>'}${!on.length && y ? `<button class="txt" style="padding-left:0" data-a="bicrep" data-v="${y}">Repetir as de ${br(y)}</button>` : ''}<div class="chips">${BIC.filter(m => !on.some(([o]) => o === m)).map(m => `<button data-a="bic" data-v="${m.k}">${m.n}</button>`).join('')}</div>`;
+  },
   ct: b => {
     const c = dayOf(b, day).ct || {}, pk = prevDays(b, day).find(d => dayOf(b, d).ct), q = pk ? dayOf(b, pk).ct : {}, esp = c.dt === 'Espontânea', v = num(c.bh);
     return `<h3>Controles 24h <small>${pk ? 'anterior: ' + br(pk) : ''}</small></h3><div class="mm sm mut"><span></span><span style="text-align:center">máx</span><span style="text-align:center">mín</span><span></span></div>${VT.map(([k, t, cl]) => `<div class="mm"><b style="color:var(${cl})">${t}</b>${inp('ct.' + k + 'x', c[k + 'x'], t + ' máxima', dec)}${inp('ct.' + k + 'n', c[k + 'n'], t + ' mínima', dec)}<span class="pv" data-mm="${k}">${mmNote(k, c, q)}</span></div>`).join('')}
@@ -213,7 +217,12 @@ ${esp ? '<p class="row"><b>BH impreciso</b> <span class="mut" style="display:inl
   cm: b => `<h3>Antecedentes</h3><label>Comorbidades e MUC${area('com', b, 4)}</label><label style="margin-top:12px">Alergias<input id="f-alg" data-f="alg" autocomplete="off" value="${esc(b.alg)}"></label>`,
   ac: () => `<div class="acts"><button class="pri" data-a="copy">Copiar resumo</button><button data-a="move">Mudar de leito</button><button class="bad" data-a="out">Alta ou óbito</button></div><p class="sm mut" style="margin-top:10px">Ao liberar o leito, os dados do paciente são apagados. Registros com mais de ${Dados.KEEP} dias somem sozinhos.</p>`
 };
-const JP = [['pe', 'Pendências'], ['ck', 'Checklist'], ['ct', 'Controles'], ['lb', 'Exames'], ['at', 'ATB e disp.'], ['cm', 'Antecedentes']];
+const kgNote = b => { const w = Regras.kg(b.peso); return !w ? '<span class="mut">Sem o peso, as doses por kg não aparecem.</span>' : w < 25 || w > 250 ? '<b class="hi">Peso fora do comum, confira.</b>' : ''; };
+function bicNote(b, m, x) {
+  const o = Regras.dose(m, x.r, b.peso), d = prevDays(b, day).find(p => Regras.bics(b, p).some(([n, z]) => n === m && num(z.r) != null)), pv = d && Regras.bics(b, d).find(([n]) => n === m)[1].r;
+  return (o.txt.length ? `<strong>${o.txt[0]}</strong>${o.txt.slice(1).map(t => ' · ' + t).join('')}` : '') + (o.needKg ? ' <b class="hi">falta o peso</b>' : '') + (o.high ? ' <b class="hi">dose alta, confira</b>' : '') + (pv ? ` <span class="mut">vs ${esc(pv)} mL/h em ${br(d)}</span>` : '');
+}
+const JP = [['pe', 'Pendências'], ['ck', 'Checklist'], ['bi', 'Drogas'], ['ct', 'Controles'], ['lb', 'Exames'], ['at', 'ATB e disp.'], ['cm', 'Antecedentes']];
 function mmNote(k, c, q) { const a = num(c[k + 'x']), z = num(c[k + 'n']); if (a != null && z != null && a < z) return '<b>inverter?</b>'; return q && (q[k + 'x'] || q[k + 'n']) ? esc('vs ' + (q[k + 'x'] || '?') + '-' + (q[k + 'n'] || '?')) : ''; }
 let shown = '', cache = {};
 const typing = el => { const a = document.activeElement; return a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && el.contains(a); };
@@ -345,6 +354,9 @@ const A = {
   rmp: e => { const [id, p] = place(e); edit(id, [[p + 'x', 1]]); toast('Removida.', () => edit(id, [[p + 'x', '']])); },
   rmd: e => { const k = cur, p = e.m + '.' + e.i + '.x', n = bed(k)[e.m][e.i].n; edit(k, [[p, 1]]); toast(n + ' removido.', () => edit(k, [[p, '']])); },
   add: e => add(e.m, e.t),
+  bic: e => { const p = 'bic.' + e.v + '.'; edit(dayDoc(cur, day), [[p + 'on', 1], [p + 'x', ''], [p + 'r', '']]); draw(); $('#i-bic_' + e.v + '_r')?.focus({ preventScroll: true }); return 1; },
+  bicx: e => { const id = dayDoc(cur, day), p = 'bic.' + e.v + '.x'; edit(id, [[p, 1]]); toast(BIC.find(m => m.k === e.v).n + ' removida.', () => edit(id, [[p, '']])); },
+  bicrep: e => edit(dayDoc(cur, day), Regras.bics(bed(cur), e.v).flatMap(([m, x]) => [['bic.' + m.k + '.on', 1], ['bic.' + m.k + '.x', ''], ['bic.' + m.k + '.r', x.r || '']])),
   rep: e => Regras.metas(bed(cur), e.v).forEach(([, x]) => add('m', x.t)),
   sgn: () => { const v = (dayOf(bed(cur), day).ct || {}).bh || ''; upDay('ct.bh', v[0] === '-' ? v.slice(1) : '-' + v); },
   copy: () => copy(Regras.text(bed(cur), day, d0())), copyall: () => copy(occ().map(([, b]) => Regras.text(b, today(), d0())).join('\n\n')),
@@ -393,7 +405,7 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'imok') { $('#impgo').disabled = !t.checked; return; }
   if (!cur || !bed(cur) || $('#dlg').contains(t)) return;
-  if (t.dataset.f) up(t.dataset.f, t.dataset.f === 'ini' ? ini(t.value) : t.dataset.f === 'idade' ? t.value.replace(/\D/g, '') : t.value);
+  if (t.dataset.f) up(t.dataset.f, t.dataset.f === 'ini' ? ini(t.value) : t.dataset.f === 'idade' ? t.value.replace(/\D/g, '') : t.dataset.f === 'peso' ? Regras.fix('peso', t.value) : t.value);
   else if (t.dataset.dt) up(t.dataset.dt + '.d', t.value);
   else if (t.dataset.d) {
     const p = t.dataset.d; let v = t.tagName === 'TEXTAREA' ? t.value : Regras.fix(p, t.value);
@@ -404,6 +416,13 @@ document.addEventListener('input', e => {
     const m = p.match(/^ct\.(pam|fc|sp|fr|tp)[xn]$/);
     if (m) { const pk = prevDays(b, day).find(d => dayOf(b, d).ct); document.querySelector(`[data-mm=${m[1]}]`).innerHTML = mmNote(m[1], D.ct || {}, pk && dayOf(b, pk).ct); }
   }
+});
+// Doses calculadas a cada tecla, sem redesenhar o campo em uso.
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (!cur || (t.dataset.f !== 'peso' && !(t.dataset.d || '').startsWith('bic.'))) return;
+  const b = bed(cur); $('#kgw').innerHTML = kgNote(b);
+  for (const [m, x] of Regras.bics(b, day)) { const el = document.querySelector(`[data-bic=${m.k}]`); if (el) el.innerHTML = bicNote(b, m, x); }
 });
 document.addEventListener('change', e => {
   const t = e.target;
