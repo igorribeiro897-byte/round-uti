@@ -1,7 +1,7 @@
 /* Round UTI: telas, dados no aparelho e ligação com a sincronização. */
 {
 'use strict';
-const APP_VERSION = '2026.12.27-1';
+const APP_VERSION = '2026.12.27-2';
 // A URL do projeto e a chave "publishable" são públicas por natureza: sozinhas não dão acesso a nada.
 // Quem protege os dados é o login + as regras de acesso (RLS) do banco + a criptografia feita no aparelho.
 const SUPA = { url: 'https://nzqnetnhsjkhbljqylqx.supabase.co', key: 'sb_publishable_WsQTAQhaEutzPY27Ob2wug_1OJ8yRUl' };
@@ -159,15 +159,16 @@ function drawList() {
   $('#sum').innerHTML = `<div><b>${o.length}</b>ocupados</div><div><b>${o.reduce((s, [, b]) => s + open(b).length, 0)}</b>em aberto</div><div><b>${o.filter(([, b]) => nCk(b, T) < CK.length).length}</b>sem checklist</div>`;
   $('#tabs').innerHTML = [['tab', 'leitos', 'Leitos'], ['tab', 'pend', 'Pendências'], ['bal', 'bal', 'Balanços'], ['imp', 'imp', 'Importar'], ['cfg', 'cfg', 'Ajustes']].map(([a, v, t]) => `<button data-a="${a}" data-v="${v}"${tab === v ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[v]}</svg>${t}</button>`).join('');
   let h = '';
-  if (tab === 'pend') h = o.filter(([, b]) => open(b).length).map(([k, b]) => `<div class="pad" style="padding-block:10px 4px"><button class="txt" style="padding-left:0" data-a="open" data-k="${k}">Leito ${p2(b.n)} · ${esc(b.ini || '?')}${b.idade ? ', ' + esc(b.idade) : ''}</button>${open(b).map(([i, x, kind]) => item(k, i, x, kind, T)).join('')}</div>`).join('') || `<p class="none">Nenhuma pendência em aberto em ${esc(H().nome)}.</p>`;
+  if (tab === 'pend') h = o.filter(([, b]) => open(b).length).map(([k, b]) => `<div class="card pb"><button class="go" data-a="open" data-k="${k}"><b class="num">${p2(b.n)}</b><span>${esc(b.ini || '?')}${b.idade ? ', ' + esc(b.idade) + ' a' : ''}</span><small>${open(b).length}</small></button>${open(b).map(([i, x, kind]) => item(k, i, x, kind, T)).join('')}</div>`).join('') || `<p class="none">Nenhuma pendência em aberto em ${esc(H().nome)}.</p>`;
   else {
     const cnt = {}; o.forEach(([, b]) => { cnt[b.n] = (cnt[b.n] || 0) + 1; });
     h = o.map(([k, b]) => {
       const n = open(b).length, a = ents(b.atb).map(([, x]) => esc(x.n) + ' ' + Regras.atbD(x, T, d0())).join(' + '), q = idle(k);
       return `<button class="bed ${k === cur ? 'on' : ''}" data-a="open" data-k="${k}"><span class="num">${p2(b.n)}</span><span><b>${esc(b.ini || '?')}${b.idade ? ', ' + esc(b.idade) + ' a' : ''}</b> ${b.pri ? `<span class="tag p${esc(b.pri)}">P${esc(b.pri)}</span> ` : ''}${b.alg && !noAlg(b.alg) ? '<span class="tag alg">Alergia</span> ' : ''}${cnt[b.n] > 1 ? '<span class="tag wn">leito repetido: mude um</span> ' : ''}${q >= 3 ? `<span class="tag wn">parado há ${q} dias</span>` : ''}<span class="hd">${esc((b.hd || 'Sem hipótese registrada').split('\n').filter(Boolean).join(' · '))}</span>${a ? `<span class="sm mut">${a}</span>` : ''}</span><span class="q"><b>${n}</b> pend.<br><span class="mut">${nCk(b, T)}/${CK.length} check</span></span></button>`;
     }).join('');
-    if (!o.length) h = `<div class="pad"><h2 style="font-size:26px">Nenhum leito ocupado</h2><p class="mut" style="margin:6px 0 12px">Toque em um leito vago para admitir, ou cole seu bloco do Notas para trazer todos de uma vez.</p><button class="pri" data-a="imp">Importar do Notas</button></div>`;
-    h += `<div class="pad"><b>Vagos</b><div class="free">${freeBeds().map(i => `<button data-a="adm" data-n="${i}" aria-label="Admitir no leito ${i}">${p2(i)}</button>`).join('') || '<span class="mut">Todos ocupados</span>'}</div>${o.length ? '<div class="acts" style="margin-top:18px"><button data-a="copyall">Copiar todos os leitos</button></div>' : ''}</div>`;
+    if (o.length) h = `<div class="lh"><b>Ocupados</b><button class="txt" data-a="copyall">Copiar todos os leitos</button></div>` + h;
+    else h = `<div class="card"><h2 style="font-size:26px">Nenhum leito ocupado</h2><p class="mut" style="margin:6px 0 12px">Toque em um leito vago para admitir, ou cole seu bloco do Notas para trazer todos de uma vez.</p><button class="pri" data-a="imp">Importar do Notas</button></div>`;
+    h += `<div class="card"><b>Vagos</b><div class="free">${freeBeds().map(i => `<button data-a="adm" data-n="${i}" aria-label="Admitir no leito ${i}">${p2(i)}</button>`).join('') || '<span class="mut">Todos ocupados</span>'}</div></div>`;
   }
   $('#list').innerHTML = h;
 }
@@ -187,13 +188,14 @@ const SEC = {
     const p = Regras.pends(b).filter(([, x]) => !x.done || x.done === day || (x.done > day && x.day <= day)), m = Regras.metas(b, day), y = prevDays(b, day).find(d => Regras.metas(b, d).length);
     const has = t => p.some(([, x]) => !x.done && norm(x.t) === norm(t));
     p.sort((x, z) => !!x[1].done - !!z[1].done);
-    return `<h3>Pendências</h3>${p.map(([i, x]) => item(cur, i, x, 'p', day)).join('') || '<p class="mut">Nada pendente.</p>'}<form class="add" data-k="p"><input id="n-p" aria-label="Nova pendência" placeholder="Outra pendência" autocomplete="off"><button class="pri">Incluir</button></form>${chips('add', PP.filter(t => !has(t)), 'data-m="p"')}
+    const np = p.filter(([, x]) => !x.done).length;
+    return `<h3>Pendências${np ? ` <small>${plural(np, 'aberta', 'abertas')}</small>` : ''}</h3>${p.map(([i, x]) => item(cur, i, x, 'p', day)).join('') || '<p class="mut">Nada pendente.</p>'}<form class="add" data-k="p"><input id="n-p" aria-label="Nova pendência" placeholder="Outra pendência" autocomplete="off"><button class="pri">Incluir</button></form>${chips('add', PP.filter(t => !has(t)), 'data-m="p"')}
 <h3 class="gap">Metas do dia</h3>${m.map(([i, x]) => item(cur, i, x, 'm', day)).join('') || '<p class="mut">Sem metas para este dia.</p>'}${!m.length && y ? `<button class="txt" style="padding-left:0" data-a="rep" data-v="${y}">Repetir as metas de ${br(y)}</button>` : ''}<form class="add" data-k="m"><input id="n-m" aria-label="Nova meta" placeholder="Outra meta" autocomplete="off"><button class="pri">Incluir</button></form>${chips('add', MM.filter(t => !m.some(([, x]) => x.t === t)), 'data-m="m"')}`;
   },
-  ck: b => { const c = dayOf(b, day).ck || {}; return `<h3>Checklist <small>${nCk(b, day)} de ${CK.length}</small></h3><div class="ck">${CK.map(([k, t]) => `<button data-a="ck" data-v="${k}" class="${esc(c[k])}">${t}<small>${{ ok: '✓ OK', rev: 'Rever', na: 'Não se aplica' }[c[k]] || 'Tocar para marcar'}</small></button>`).join('')}</div>${CK.some(([k]) => !c[k]) ? '<button style="margin-top:12px" data-a="ckall">Marcar o restante como OK</button>' : ''}`; },
+  ck: b => { const c = dayOf(b, day).ck || {}; return `<h3>Checklist <small>${nCk(b, day)} de ${CK.length}</small></h3><p class="sm mut" style="margin:-4px 0 10px">Toque para alternar: OK, rever, não se aplica.</p><div class="ck">${CK.map(([k, t]) => `<button data-a="ck" data-v="${k}" class="${esc(c[k])}">${t}${c[k] ? `<small>${{ ok: '✓ OK', rev: 'Rever', na: 'Não se aplica' }[c[k]]}</small>` : ''}</button>`).join('')}</div>${CK.some(([k]) => !c[k]) ? '<button style="margin-top:12px" data-a="ckall">Marcar o restante como OK</button>' : ''}`; },
   bi: b => {
     const on = Regras.bics(b, day), y = prevDays(b, day).find(d => Regras.bics(b, d).length);
-    return `<h3>Drogas em bomba</h3><label class="kg">Peso (kg)<input id="f-peso" data-f="peso" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(b.peso)}"></label><p class="sm" id="kgw">${kgNote(b)}</p>${on.map(([m, x]) => `<div class="bic"><div><b>${m.n}</b><small>${m.dil} · ${Regras.conc(m)}</small></div><label>mL/h${inp('bic.' + m.k + '.r', x.r, m.n + ' em mL por hora', dec)}</label><button class="txt mut" data-a="bicx" data-v="${m.k}" aria-label="Remover ${m.n}">✕</button><p data-bic="${m.k}">${bicNote(b, m, x)}</p></div>`).join('') || '<p class="mut">Nenhuma droga neste dia.</p>'}${!on.length && y ? `<button class="txt" style="padding-left:0" data-a="bicrep" data-v="${y}">Repetir as de ${br(y)}</button>` : ''}<div class="chips">${BIC.filter(m => !on.some(([o]) => o === m)).map(m => `<button data-a="bic" data-v="${m.k}">${m.n}</button>`).join('')}</div>`;
+    return `<h3>Drogas em bomba</h3><label class="kg">Peso (kg)<input id="f-peso" data-f="peso" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(b.peso)}"></label><p class="sm" id="kgw">${kgNote(b)}</p>${on.map(([m, x]) => `<div class="bic"><div><b>${m.n}</b><small>${m.dil} · <i>${Regras.conc(m)}</i></small></div><label>mL/h${inp('bic.' + m.k + '.r', x.r, m.n + ' em mL por hora', dec)}</label><button class="txt mut" data-a="bicx" data-v="${m.k}" aria-label="Remover ${m.n}">✕</button><p data-bic="${m.k}">${bicNote(b, m, x)}</p></div>`).join('') || '<p class="mut">Nenhuma droga neste dia.</p>'}${!on.length && y ? `<button class="txt" style="padding-left:0" data-a="bicrep" data-v="${y}">Repetir as de ${br(y)}</button>` : ''}<div class="chips">${BIC.filter(m => !on.some(([o]) => o === m)).map(m => `<button data-a="bic" data-v="${m.k}">${m.n}</button>`).join('')}</div>`;
   },
   ct: b => {
     const c = dayOf(b, day).ct || {}, pk = prevDays(b, day).find(d => dayOf(b, d).ct), q = pk ? dayOf(b, pk).ct : {}, esp = c.dt === 'Espontânea', v = num(c.bh);
@@ -213,14 +215,15 @@ ${esp ? '<p class="row"><b>BH impreciso</b> <span class="mut" style="display:inl
   },
   lb: b => {
     const l = dayOf(b, day).lab || {}, f = (k, t) => `<label>${t}${inp('lab.' + k, l[k], t, dec)}<span class="pv" data-tr="${k}">${esc(Regras.trend(b, day, k))}</span></label>`;
-    return `<h3>Exames</h3><div class="lab">${L1.map(x => f(...x)).join('')}</div>${['g1', 'g2'].map((g, i) => `<div class="sub"><span>Gasometria ${i + 1}</span>${seg('lab.' + g + 't', ['Arterial', 'Venosa'], l[g + 't'])}</div><div class="lab">${GS.map(([k, t]) => f(g + k, t)).join('')}</div>`).join('')}<details ${L2.some(([k]) => l[k]) ? 'open' : ''}><summary>Função hepática</summary><div class="lab">${L2.map(x => f(...x)).join('')}</div></details><label>Outros exames e imagem<textarea id="i-lab_ot" data-d="lab.ot" rows="2">${esc(l.ot)}</textarea></label><p class="sm mut" style="margin-top:8px">≈ é variação menor que 5% (pH 0,03 · Na 2). Gasometria só compara com outra do mesmo tipo.</p>`;
+    const gas = (g, i) => `<div class="sub"><span>Gasometria ${i}</span>${seg('lab.' + g + 't', ['Arterial', 'Venosa'], l[g + 't'])}</div><div class="lab gas">${GS.map(([k, t]) => f(g + k, t)).join('')}</div>`;
+    return `<h3>Exames</h3><div class="lab">${L1.map(x => f(...x)).join('')}</div>${gas('g1', 1)}<details ${['t', ...GS.map(x => x[0])].some(k => l['g2' + k]) ? 'open' : ''}><summary>Segunda gasometria</summary>${gas('g2', 2)}</details><details ${L2.some(([k]) => l[k]) ? 'open' : ''}><summary>Função hepática</summary><div class="lab">${L2.map(x => f(...x)).join('')}</div></details><label>Outros exames e imagem<textarea id="i-lab_ot" data-d="lab.ot" rows="2">${esc(l.ot)}</textarea></label><p class="sm mut" style="margin-top:8px">≈ é variação menor que 5% (pH 0,03 · Na 2). Gasometria só compara com outra do mesmo tipo.</p>`;
   },
   at: b => {
     const row = (m, g) => ents(b[m]).map(([i, x]) => { const n = Regras.useDay(x.d, day, d0()); return `<div class="dv"><b>${esc(x.n)}<small>${m === 'atb' ? Regras.atbD(x, day, d0()) : n != null ? n + 'º dia' : x.d ? 'inicia ' + br(x.d) : 'sem data'}</small></b><input type="date" id="d-${m}-${i}" value="${esc(x.d)}" data-dt="${m}.${i}" aria-label="Início de ${esc(x.n)}"><button class="txt mut" data-a="rmd" data-m="${m}" data-i="${i}" aria-label="Remover ${esc(x.n)}">✕</button></div>`; }).join('') || `<p class="mut">${g}</p>`;
     const left = (arr, m) => arr.filter(t => m === 'dis' || !ents(b.atb).some(([, x]) => norm(x.n) === norm(t)));
     return `<h3>ATB</h3>${row('atb', 'Sem ATB vigente.')}<form class="add" data-k="atb"><input id="n-atb" aria-label="Outro ATB" placeholder="Outro ATB" autocomplete="off"><button class="pri">Incluir</button></form>${chips('add', left(AB, 'atb'), 'data-m="atb"')}<label style="margin-top:12px">ATB já usados<input id="f-atbp" data-f="atbp" autocomplete="off" value="${esc(b.atbp)}"></label><h3 class="gap">Dispositivos</h3>${row('dis', 'Nenhum registrado.')}${chips('add', DV, 'data-m="dis"')}`;
   },
-  cm: b => `<h3>Antecedentes</h3><label>Comorbidades e MUC${area('com', b, 4)}</label><label style="margin-top:12px">Alergias<input id="f-alg" data-f="alg" autocomplete="off" value="${esc(b.alg)}"></label>`,
+  cm: b => `<h3>Antecedentes</h3><label>Comorbidades e MUC${area('com', b, 2)}</label><label style="margin-top:12px">Alergias<input id="f-alg" data-f="alg" autocomplete="off" value="${esc(b.alg)}"></label>`,
   ac: () => `<div class="acts"><button class="pri" data-a="copy">Copiar resumo</button><button data-a="move">Mudar de leito</button><button class="bad" data-a="out">Alta ou óbito</button></div><p class="sm mut" style="margin-top:10px">Ao liberar o leito, os dados do paciente são apagados. Registros com mais de ${Dados.KEEP} dias somem sozinhos.</p>`
 };
 const kgNote = b => { const w = Regras.kg(b.peso); return !w ? '<span class="mut">Sem o peso, as doses por kg não aparecem.</span>' : w < 25 || w > 250 ? '<b class="hi">Peso fora do comum, confira.</b>' : ''; };
@@ -228,6 +231,8 @@ function bicNote(b, m, x) {
   const o = Regras.dose(m, x.r, b.peso), d = prevDays(b, day).find(p => Regras.bics(b, p).some(([n, z]) => n === m && num(z.r) != null)), pv = d && Regras.bics(b, d).find(([n]) => n === m)[1].r;
   return (o.txt.length ? `<strong>${o.txt[0]}</strong>${o.txt.slice(1).map(t => ' · ' + t).join('')}` : '') + (o.needKg ? ' <b class="hi">falta o peso</b>' : '') + (o.high ? ' <b class="hi">dose alta, confira</b>' : '') + (pv ? ` <span class="mut">vs ${esc(pv)} mL/h em ${br(d)}</span>` : '');
 }
+// No iPad, as seções ficam em duas colunas; no iPhone, em uma, na ordem de SEC.
+const COLS = [['id', 'pe', 'ck', 'at', 'cm', 'ac'], ['bi', 'ct', 'ba', 'lb']];
 const JP = [['pe', 'Pendências'], ['ck', 'Checklist'], ['bi', 'Drogas'], ['ct', 'Controles'], ['ba', 'Balanço'], ['lb', 'Exames'], ['at', 'ATB e disp.'], ['cm', 'Antecedentes']];
 function mmNote(k, c, q) { const a = num(c[k + 'x']), z = num(c[k + 'n']); if (a != null && z != null && a < z) return '<b>inverter?</b>'; return q && (q[k + 'x'] || q[k + 'n']) ? esc('vs ' + (q[k + 'x'] || '?') + '-' + (q[k + 'n'] || '?')) : ''; }
 let shown = '', cache = {};
@@ -239,17 +244,29 @@ function drawBed() {
   if (shown !== head) {
     const keep = shown.split('|')[0] === cur ? [scrollY, R.scrollTop] : null;
     shown = head; cache = {};
-    R.innerHTML = `<div class="bh"><div class="r"><button id="back" data-a="back">‹ Leitos</button><button data-a="nb" data-v="-1" aria-label="Leito anterior">‹</button><h2>Leito ${p2(b.n)}<small>${esc(H().nome)}</small></h2><button data-a="nb" data-v="1" aria-label="Próximo leito">›</button></div><div class="jump">${JP.map(j => `<button data-a="jump" data-v="${j[0]}">${j[1]}</button>`).join('')}</div></div><div class="day pad ${day === today() ? '' : 'past'}"><button data-a="day" data-v="-1" aria-label="Dia anterior" ${day <= shift(today(), -Dados.KEEP) ? 'disabled' : ''}>‹</button><b>${day === today() ? 'Hoje' : day === shift(today(), -1) ? 'Ontem' : 'Dia'} ${br(day)}</b><button data-a="day" data-v="1" aria-label="Dia seguinte" ${day >= today() ? 'disabled' : ''}>›</button></div>` + Object.keys(SEC).map(k => `<section id="s-${k}"></section>`).join('');
+    R.innerHTML = `<div class="bh"><div class="r"><button id="back" data-a="back">‹ Leitos</button><button data-a="nb" data-v="-1" aria-label="Leito anterior">‹</button><h2>Leito ${p2(b.n)}<small id="who"></small></h2><button data-a="nb" data-v="1" aria-label="Próximo leito">›</button></div><div class="jump">${JP.map(j => `<button data-a="jump" data-v="${j[0]}">${j[1]}</button>`).join('')}</div></div><div class="day pad ${day === today() ? '' : 'past'}"><button data-a="day" data-v="-1" aria-label="Dia anterior" ${day <= shift(today(), -Dados.KEEP) ? 'disabled' : ''}>‹</button><b>${day === today() ? 'Hoje' : day === shift(today(), -1) ? 'Ontem' : 'Dia'} ${br(day)}</b><button data-a="day" data-v="1" aria-label="Dia seguinte" ${day >= today() ? 'disabled' : ''}>›</button><button class="cp" data-a="copy" aria-label="Copiar resumo do leito">Copiar</button></div><div class="cols">${COLS.map(c => `<div class="col">${c.map(k => `<section id="s-${k}" style="order:${Object.keys(SEC).indexOf(k)}"></section>`).join('')}</div>`).join('')}</div>`;
     if (keep) setTimeout(() => { scrollTo(0, keep[0]); R.scrollTop = keep[1]; }, 0);
   }
+  $('#who').textContent = (b.ini ? b.ini + (b.idade ? ', ' + b.idade + ' a' : '') + ' · ' : '') + H().nome;
   for (const k in SEC) {
     const el = $('#s-' + k), h = SEC[k](b);
     if (cache[k] === h || typing(el)) continue;
     const f = el.contains(document.activeElement) ? [...el.querySelectorAll('button')].indexOf(document.activeElement) : -1;
+    const sx = [...el.querySelectorAll('.chips')].map(x => x.scrollLeft);
     el.innerHTML = h; cache[k] = h;
+    el.querySelectorAll('.chips').forEach((x, i) => { if (sx[i]) x.scrollLeft = sx[i]; });
     if (f >= 0) el.querySelectorAll('button')[f]?.focus({ preventScroll: true });
   }
 }
+// Marca no atalho do topo a seção que está na tela (com duas colunas não há uma só, então não marca).
+function spy() {
+  const j = $('.jump'); if (!j || !cur) return;
+  const one = getComputedStyle($('.col')).display === 'contents', lim = $('.bh').getBoundingClientRect().bottom + 60; let k = '';
+  if (one) for (const s of Object.keys(SEC)) if ($('#s-' + s).getBoundingClientRect().top <= lim) k = s;
+  if (j.dataset.k === k) return; j.dataset.k = k; if (one && (!k || k === 'id')) j.scrollTo({ left: 0 });
+  for (const x of j.children) { if (x.dataset.v === k) { x.setAttribute('aria-current', 'true'); j.scrollTo({ left: x.offsetLeft - j.offsetLeft - 60 }); } else x.removeAttribute('aria-current'); }
+}
+let spyT; document.addEventListener('scroll', () => { if (!spyT) spyT = requestAnimationFrame(() => { spyT = 0; spy(); }); }, { capture: true, passive: true });
 function draw() {
   if ($('#app').hidden) return;
   if (pd) { clearTimeout(draw.t); draw.t = setTimeout(draw, 200); return; }

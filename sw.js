@@ -5,7 +5,7 @@
 
    A cada nova versão do app, mude VERSION (aqui e em APP_VERSION no app.js):
    é a mudança deste arquivo que faz o navegador baixar a versão nova e mostrar o aviso. */
-const VERSION = '2026.12.27-1';
+const VERSION = '2026.12.27-2';
 const PREFIX = 'round-uti-';
 const CACHE = PREFIX + 'app-' + VERSION;
 const FONTS = PREFIX + 'fontes';
