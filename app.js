@@ -1,7 +1,7 @@
 /* Round UTI: telas, dados no aparelho e ligação com a sincronização. */
 {
 'use strict';
-const APP_VERSION = '2026.12.26-4';
+const APP_VERSION = '2026.12.27-1';
 // A URL do projeto e a chave "publishable" são públicas por natureza: sozinhas não dão acesso a nada.
 // Quem protege os dados é o login + as regras de acesso (RLS) do banco + a criptografia feita no aparelho.
 const SUPA = { url: 'https://nzqnetnhsjkhbljqylqx.supabase.co', key: 'sb_publishable_WsQTAQhaEutzPY27Ob2wug_1OJ8yRUl' };
@@ -520,7 +520,7 @@ function gate(html, onsubmit) {
 }
 const brand = '<img src="icons/icon-192.png" alt="">';
 function gateLogin(back) {
-  gate(`${brand}<h1>Round UTI</h1><p>Entre com a mesma conta do Minhas finanças e do Diário de treinos.</p><label>E-mail<input type="email" id="aEmail" autocomplete="username" value="${back && conta ? esc(conta.email) : ''}"></label><label>Senha<input type="password" id="aPass" autocomplete="current-password"></label><p class="err" role="alert"></p><button class="pri">Entrar</button>${back ? '<button type="button" class="txt" data-a="gback">Voltar sem entrar</button>' : ''}`, async () => {
+  gate(`${brand}<h1>Round UTI</h1><label>E-mail<input type="email" id="aEmail" autocomplete="username" value="${back && conta ? esc(conta.email) : ''}"></label><label>Senha<input type="password" id="aPass" autocomplete="current-password"></label><p class="err" role="alert"></p><button class="pri">Entrar</button>${back ? '<button type="button" class="txt" data-a="gback">Voltar sem entrar</button>' : ''}`, async () => {
     const email = $('#aEmail').value.trim(), pw = $('#aPass').value;
     if (!email || !pw) return 'Preencha e-mail e senha.';
     const s = await client.signIn(email, pw);
