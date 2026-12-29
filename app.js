@@ -1,7 +1,7 @@
 /* Round UTI: telas, dados no aparelho e ligação com a sincronização. */
 {
 'use strict';
-const APP_VERSION = '2026.12.27-2';
+const APP_VERSION = '2026.12.29-1';
 // A URL do projeto e a chave "publishable" são públicas por natureza: sozinhas não dão acesso a nada.
 // Quem protege os dados é o login + as regras de acesso (RLS) do banco + a criptografia feita no aparelho.
 const SUPA = { url: 'https://nzqnetnhsjkhbljqylqx.supabase.co', key: 'sb_publishable_WsQTAQhaEutzPY27Ob2wug_1OJ8yRUl' };
@@ -164,7 +164,7 @@ function drawList() {
     const cnt = {}; o.forEach(([, b]) => { cnt[b.n] = (cnt[b.n] || 0) + 1; });
     h = o.map(([k, b]) => {
       const n = open(b).length, a = ents(b.atb).map(([, x]) => esc(x.n) + ' ' + Regras.atbD(x, T, d0())).join(' + '), q = idle(k);
-      return `<button class="bed ${k === cur ? 'on' : ''}" data-a="open" data-k="${k}"><span class="num">${p2(b.n)}</span><span><b>${esc(b.ini || '?')}${b.idade ? ', ' + esc(b.idade) + ' a' : ''}</b> ${b.pri ? `<span class="tag p${esc(b.pri)}">P${esc(b.pri)}</span> ` : ''}${b.alg && !noAlg(b.alg) ? '<span class="tag alg">Alergia</span> ' : ''}${cnt[b.n] > 1 ? '<span class="tag wn">leito repetido: mude um</span> ' : ''}${q >= 3 ? `<span class="tag wn">parado há ${q} dias</span>` : ''}<span class="hd">${esc((b.hd || 'Sem hipótese registrada').split('\n').filter(Boolean).join(' · '))}</span>${a ? `<span class="sm mut">${a}</span>` : ''}</span><span class="q"><b>${n}</b> pend.<br><span class="mut">${nCk(b, T)}/${CK.length} check</span></span></button>`;
+      return `<button class="bed ${k === cur ? 'on' : ''}" data-a="open" data-k="${k}"><span class="num">${p2(b.n)}</span><span class="tx"><span class="nm"><b>${esc(b.ini || '?')}${b.idade ? ', ' + esc(b.idade) + ' a' : ''}</b> ${b.pri ? `<span class="tag p${esc(b.pri)}">P${esc(b.pri)}</span> ` : ''}${b.alg && !noAlg(b.alg) ? '<span class="tag alg">Alergia</span> ' : ''}${cnt[b.n] > 1 ? '<span class="tag wn">leito repetido: mude um</span> ' : ''}${q >= 3 ? `<span class="tag wn">parado há ${q} dias</span>` : ''}</span><span class="hd">${esc((b.hd || 'Sem hipótese registrada').split('\n').filter(Boolean).join(' · '))}</span>${a ? `<span class="ab">${a}</span>` : ''}<span class="q"><span>${n ? `<b>${n}</b> ${n === 1 ? 'pendência' : 'pendências'}` : 'Sem pendências'}</span><span>Checklist ${nCk(b, T)}/${CK.length}</span></span></span></button>`;
     }).join('');
     if (o.length) h = `<div class="lh"><b>Ocupados</b><button class="txt" data-a="copyall">Copiar todos os leitos</button></div>` + h;
     else h = `<div class="card"><h2 style="font-size:26px">Nenhum leito ocupado</h2><p class="mut" style="margin:6px 0 12px">Toque em um leito vago para admitir, ou cole seu bloco do Notas para trazer todos de uma vez.</p><button class="pri" data-a="imp">Importar do Notas</button></div>`;
